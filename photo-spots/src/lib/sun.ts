@@ -10,6 +10,8 @@ export type Sky = { bearing: number; altitude: number }
 export type Phase = 'night' | 'blue' | 'golden' | 'day'
 export type LightWindow = { id: string; label: string; kind: 'blue' | 'golden'; start: Date; end: Date }
 
+export const middle = (w: LightWindow) => new Date((w.start.getTime() + w.end.getTime()) / 2)
+
 export const COLORS = {
   sunrise: '#f79a1e',
   sunset: '#e5484d',
@@ -90,6 +92,11 @@ export function getDay(iso: string, p: LatLng, tz: string) {
   }
 }
 export type Day = ReturnType<typeof getDay>
+
+/** A useful moment to open a day at: evening golden hour, or noon where there isn't one. */
+export function lightOn(iso: string, p: LatLng, tz: string) {
+  return getDay(iso, p, tz).windows.find((w) => w.id === 'pm-gold')?.start ?? zoned(iso, 720, tz)
+}
 
 /** The night that begins on the evening of `iso`, noon to noon. */
 export function getNight(iso: string, p: LatLng, tz: string) {

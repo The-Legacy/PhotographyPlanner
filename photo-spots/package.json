@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
     "lucide-react": "^1.94.0",
     "maplibre-gl": "^6.23.1",
     "react": "^19.3.1",

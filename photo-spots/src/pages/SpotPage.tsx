@@ -1,0 +1,84 @@
+import { useMemo } from 'react'
+import { ChevronLeft, Map as MapIcon, Navigation, Trash2 } from 'lucide-react'
+import { Daily } from '../components/Forecast'
+import Verdict from '../components/Verdict'
+import { getDay, lightOn, middle, type LatLng } from '../lib/sun'
+import { KINDS, type Spot } from '../lib/store'
+import { addDays, deviceTz, fmtDay, fmtTime, isoIn } from '../lib/time'
+import { daysFrom, useForecasts } from '../lib/weather'
+
+type Props = {
+  spot: Spot | undefined
+  now: Date
+  onEdit: (s: Spot) => void
+  onDelete: (s: Spot) => void
+  onShow: (p: LatLng, at: Date | null, tz: string, spotId?: string) => void
+  onPlan: (s: Spot, at: Date, tz: string) => void
+}
+
+export default function SpotPage(props: Props) {
+  if (props.spot) return <Detail {...props} spot={props.spot} />
+  return (
+    <main className="page">
+      <a className="back" href="#/spots"><ChevronLeft size={18} /> Spots</a>
+      <h1>Spot not found</h1>
+      <p className="sub">It may have been deleted, or it belongs to another account.</p>
+    </main>
+  )
+}
+
+function Detail({ spot, now, onEdit, onDelete, onShow, onPlan }: Props & { spot: Spot }) {
+  const { lat, lng } = spot
+  const forecast = useForecasts([spot]).get(spot)
+  const tz = forecast?.tz ?? deviceTz
+  const today = isoIn(now, tz)
+  const days = daysFrom(forecast, now, 7)
+  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => {
+    const iso = addDays(today, i)
+    return { iso, golden: getDay(iso, { lat, lng }, tz).windows.filter((w) => w.kind === 'golden') }
+  }), [today, lat, lng, tz])
+
+  return (
+    <main className="page">
+      <a className="back" href="#/spots"><ChevronLeft size={18} /> Spots</a>
+      <h1>{spot.name || 'Unnamed spot'}</h1>
+      <div className="actions" style={{ marginTop: 14 }}>
+        <button className="primary" onClick={() => onShow(spot, null, tz, spot.id)}><MapIcon size={16} /> Show on map</button>
+        <a href={`https://maps.apple.com/?daddr=${lat},${lng}`} target="_blank" rel="noreferrer"><Navigation size={16} /> Directions</a>
+      </div>
+
+      {days.length > 0 && (
+        <>
+          <h2>Weather this week</h2>
+          <Daily days={days} tz={tz} now={now} onPick={(d) => onShow(spot, lightOn(d, spot, tz), tz, spot.id)} />
+        </>
+      )}
+
+      <h2>Golden hour this week</h2>
+      <ul className="lines">
+        {week.flatMap(({ iso, golden }) => golden.filter((w) => w.end > now).map((w) => (
+          <li key={w.start.getTime()}>
+            <button className="line" onClick={() => onShow(spot, w.start, tz, spot.id)}>
+              <b>{iso === today ? 'Today' : fmtDay(w.start, tz)}</b>
+              <span>{fmtTime(w.start, tz)} to {fmtTime(w.end, tz)}</span>
+            </button>
+            <Verdict forecast={forecast} at={middle(w)} />
+            <button className="linkish" aria-label={`Plan a shoot, ${fmtDay(w.start, tz)} ${fmtTime(w.start, tz)}`} onClick={() => onPlan(spot, w.start, tz)}>Plan</button>
+          </li>
+        )))}
+      </ul>
+
+      <h2>Details</h2>
+      <div className="editor">
+        <label>Name<input value={spot.name} maxLength={120} onChange={(e) => onEdit({ ...spot, name: e.target.value })} /></label>
+        <div className="chips" role="group" aria-label="Type of photo">
+          {KINDS.map((k) => (
+            <button key={k} className={spot.kind === k ? 'on' : ''} aria-pressed={spot.kind === k} onClick={() => onEdit({ ...spot, kind: spot.kind === k ? undefined : k })}>{k}</button>
+          ))}
+        </div>
+        <label>Notes<textarea rows={4} maxLength={5000} value={spot.notes} placeholder="Parking, lens, access, tides" onChange={(e) => onEdit({ ...spot, notes: e.target.value })} /></label>
+        <button className="danger" onClick={() => confirm(`Delete “${spot.name}”?`) && onDelete(spot)}><Trash2 size={16} /> Delete spot</button>
+      </div>
+    </main>
+  )
+}

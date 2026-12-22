@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { CloudSun, Moon, Sunrise, Sunset } from 'lucide-react'
 import { compass, sunAt, type Day, type LatLng, type Sky } from '../lib/sun'
-import { fmtTime } from '../lib/time'
-import { hourAt, imperial, outlook, type Forecast } from '../lib/weather'
+import { fmtTime, isoIn } from '../lib/time'
+import { WeatherIcon } from './Forecast'
+import { condition, daysFrom, hourAt, imperial, outlook, type Forecast } from '../lib/weather'
 
 type Props = {
   day: Day
@@ -18,6 +19,7 @@ type Props = {
 
 export default function LightTab({ day, place, tz, at, sun, moon, forecast, status, onJump }: Props) {
   const now = hourAt(forecast, at)
+  const today = daysFrom(forecast, at, 1).find((d) => d.iso === isoIn(at, tz))
   const shadow = sun.altitude > 0.5 ? 1 / Math.tan((sun.altitude * Math.PI) / 180) : null
   const fact = (icon: ReactNode, label: string, time: Date | null) => {
     const b = time && sunAt(time, place).bearing
@@ -31,6 +33,12 @@ export default function LightTab({ day, place, tz, at, sun, moon, forecast, stat
 
   return (
     <>
+      {today && (
+        <p className="day-weather">
+          <WeatherIcon code={today.code} size={26} />
+          <span><b>{condition(today.code).text}</b>, {Math.round(today.min)}° to {Math.round(today.max)}°{today.rain >= 10 && `, ${Math.round(today.rain)}% chance of ${condition(today.code).icon === 'snow' ? 'snow' : 'rain'}`}</span>
+        </p>
+      )}
       <ul className="windows">
         {day.windows.map((w) => {
           const h = hourAt(forecast, new Date((w.start.getTime() + w.end.getTime()) / 2))
@@ -64,6 +72,7 @@ export default function LightTab({ day, place, tz, at, sun, moon, forecast, stat
       <h3><CloudSun size={18} /> Weather</h3>
       {now ? (
         <dl className="rows">
+          <div><dt>Conditions</dt><dd>{condition(now.code).text}</dd></div>
           <div><dt>Cloud: low, mid, high</dt><dd>{now.low}%, {now.mid}%, {now.high}%</dd></div>
           <div><dt>Chance of rain</dt><dd>{now.rain}%</dd></div>
           <div><dt>Temperature</dt><dd>{Math.round(now.temp)}°{imperial ? 'F' : 'C'}</dd></div>

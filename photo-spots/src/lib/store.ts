@@ -55,9 +55,3 @@ function validTz(tz: unknown) {
     return false
   }
 }
-
-/** Adds imported items, keeping what is already on this device. */
-export const merge = <T extends { id: string }>(mine: T[], incoming: T[]) => {
-  const have = new Set(mine.map((x) => x.id))
-  return [...mine, ...incoming.filter((x) => !have.has(x.id))]
-}
