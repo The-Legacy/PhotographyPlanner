@@ -1,32 +1,52 @@
-# React + TypeScript + Vite
+# Photo Spots
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A photography planner that runs in the browser and installs as an app on your phone's home screen.
 
-Currently, two official plugins are available:
+- **Map**: streets, satellite or dark, with optional 3D terrain. Tap to choose a location, search by name or coordinates, or use your location.
+- **Sun dial**: the ring around the pin is the sky seen from above. The rim is the horizon and the center is straight up. It shows the day's sun and moon paths, and the lines carry the sunrise, sunset, sun and moon directions across the map.
+- **Timeline**: drag through the day. The app's colors follow the light at that moment, and the white band along the top is cloud cover.
+- **Light**: golden and blue hour windows with a sky outlook, sunrise and sunset, shadow length, weather and moon.
+- **Night**: when the sky is fully dark, and when and where the Milky Way core is visible.
+- **Spots**: saved places with a type and notes, plus backup and restore as a file.
+- **Shoots**: a place and a moment, which you can add to your calendar.
+- **Offline**: once installed, the app opens without signal and shows street and dark map tiles you've viewed recently.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Times are shown in the time zone of the place you're looking at. Spots and shoots are stored on the device.
 
-## React Compiler
+## Outside services
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+None of these need an account or key. Check their terms before making the app public or commercial.
 
-## Expanding the Oxlint configuration
+| Service | Used for | What it receives |
+| --- | --- | --- |
+| OpenFreeMap | street and dark maps | the map area viewed |
+| Esri World Imagery | satellite | the map area viewed |
+| AWS Terrain Tiles | 3D terrain | the map area viewed |
+| Open-Meteo | forecast, time zone | coordinates rounded to about 1 km |
+| Photon (komoot) | search, place names | search text, chosen coordinates |
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Setup
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+cd photo-spots
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npm run dev` prints a Network URL (e.g. `http://192.168.1.20:5173`). Open it on your phone, on the same Wi-Fi, to try the app.
+
+## Putting it on your home screen
+
+Installing as an app and offline support need **HTTPS**. Deploy the production build (`npm run build` writes to `dist/`) to any static host, such as Netlify, Vercel, Cloudflare Pages or GitHub Pages. Then:
+
+- **iPhone**: open the site in Safari, tap Share, then **Add to Home Screen**.
+- **Android**: open the site in Chrome, tap ⋮, then **Install app**.
+
+## Code layout
+
+- `src/lib/sun.ts`: sun, moon and Milky Way positions, light windows, sky colors
+- `src/lib/time.ts`: time zone conversion
+- `src/lib/weather.ts`, `src/lib/geo.ts`: forecast, search and place names
+- `src/lib/store.ts`, `src/lib/files.ts`: saved data, backups, calendar files
+- `src/components/`: map, sun dial, timeline, search and the four tabs
+- `public/manifest.webmanifest`, `public/sw.js`: home-screen app and offline support

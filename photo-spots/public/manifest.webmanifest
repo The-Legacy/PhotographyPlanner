@@ -1,0 +1,16 @@
+{
+  "name": "Photo Spots",
+  "short_name": "Photo Spots",
+  "description": "Plan photo locations and the best light.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16171d",
+  "theme_color": "#16171d",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
