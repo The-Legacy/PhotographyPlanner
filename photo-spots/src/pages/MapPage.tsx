@@ -6,6 +6,7 @@ import Timeline from '../components/Timeline'
 import SearchBar from '../components/SearchBar'
 import LightTab from '../components/LightTab'
 import NightTab from '../components/NightTab'
+import AreaPhotos, { type AddToBucket } from '../components/AreaPhotos'
 import { COLORS, coreAt, getDay, getNight, moonAt, phaseAt, sunAt, type Day, type LatLng, type Phase } from '../lib/sun'
 import { useStored, type Spot } from '../lib/store'
 import { addDays, deviceTz, fmtDay, fmtSpan, fmtTime, isoIn, minutesIn, zoned } from '../lib/time'
@@ -15,7 +16,7 @@ export type When = { iso: string; minutes: number } | null
 export type View = { place: LatLng; spotId: string | null; when: When; flyTo: LatLng | null }
 
 const NAMES: Record<Phase, string> = { night: 'Night', blue: 'Blue hour', golden: 'Golden hour', day: 'Daylight' }
-const TABS = [['light', 'Light'], ['night', 'Night']] as const
+const TABS = [['light', 'Light'], ['night', 'Night'], ['photos', 'Photos']] as const
 const BASES: [BaseMap, string][] = [['streets', 'Streets'], ['satellite', 'Satellite'], ['dark', 'Dark']]
 const wideQuery = matchMedia('(min-width: 860px)')
 
@@ -36,16 +37,17 @@ type Props = {
   onPhase: (p: Phase) => void
   onNotice: (text: string) => void
   onSave: () => void
+  onAdd: AddToBucket
   onPlan: (at: Date, tz: string) => void
 }
 
-export default function MapPage({ view, now, spots, spot, title, weather, hidden, onView, onNow, onPhase, onNotice, onSave, onPlan }: Props) {
+export default function MapPage({ view, now, spots, spot, title, weather, hidden, onView, onNow, onPhase, onNotice, onSave, onAdd, onPlan }: Props) {
   const { place, when, flyTo } = view
   const { forecast, status, tz } = weather
   const [base, setBase] = useStored<BaseMap>('photo-spots:base:v1', 'streets')
   const [terrain, setTerrain] = useState(false)
   const [layersOpen, setLayersOpen] = useState(false)
-  const [tab, setTab] = useState<'light' | 'night'>('light')
+  const [tab, setTab] = useState<'light' | 'night' | 'photos'>('light')
   const [open, setOpen] = useState(false)
   const [wide, setWide] = useState(wideQuery.matches)
 
@@ -181,6 +183,7 @@ export default function MapPage({ view, now, spots, spot, title, weather, hidden
           <div className="body" key={tab}>
             {tab === 'light' && <LightTab {...{ day, place, tz, at, sun, moon, forecast, status }} onJump={jump} />}
             {tab === 'night' && <NightTab night={night} tz={tz} forecast={forecast} onJump={(t) => { jump(t); setOpen(false) }} />}
+            {tab === 'photos' && <AreaPhotos place={place} placeName={title} spots={spots} onAdd={onAdd} />}
             <p className="hint foot">
               {status === 'unavailable' ? 'Times use this device’s time zone.' : tz === deviceTz ? '' : `Times are local to this place (${tz.replaceAll('_', ' ')}). `}
               Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, search by <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>.

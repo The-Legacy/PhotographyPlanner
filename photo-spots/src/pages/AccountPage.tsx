@@ -25,7 +25,8 @@ export default function AccountPage({ user, recovering, doneRecovering, library 
       <p className="sub">
         Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, search by{' '}
         <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>, maps by{' '}
-        <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> and Esri. They receive the places you view or search for.
+        <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> and Esri, photos by{' '}
+        <a href="https://commons.wikimedia.org/" target="_blank" rel="noreferrer">Wikimedia Commons</a>. They receive the places you view or search for.
       </p>
     </main>
   )

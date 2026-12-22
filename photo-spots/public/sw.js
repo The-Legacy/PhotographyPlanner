@@ -2,7 +2,9 @@
 // cached so the app opens (and shows saved spots + light times) without signal.
 const SHELL = 'shell-v1'
 const TILES = 'tiles-v1'
+const PHOTOS = 'photos-v1'
 const MAX_TILES = 1500
+const MAX_PHOTOS = 150
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/manifest.webmanifest', '/icon-192.png'])))
@@ -13,7 +15,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== TILES).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => ![SHELL, TILES, PHOTOS].includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   )
 })
@@ -46,12 +48,29 @@ self.addEventListener('fetch', (e) => {
           .then((res) => {
             if (res.ok) {
               cache.put(req, res.clone())
-              trim(cache)
+              trim(cache, MAX_TILES)
             }
             return res
           })
           .catch(() => hit)
         return hit || net
+      }),
+    )
+    return
+  }
+
+  // Area photos never change at a given address: cache first, so bucket list covers work offline.
+  if (url.hostname.endsWith('.wikimedia.org') && req.destination === 'image') {
+    e.respondWith(
+      caches.open(PHOTOS).then(async (cache) => {
+        const hit = await cache.match(req)
+        if (hit) return hit
+        const res = await fetch(req)
+        if (res.ok) {
+          await cache.put(req, res.clone())
+          trim(cache, MAX_PHOTOS)
+        }
+        return res
       }),
     )
     return
@@ -75,7 +94,7 @@ self.addEventListener('fetch', (e) => {
   }
 })
 
-async function trim(cache) {
+async function trim(cache, max) {
   const keys = await cache.keys()
-  for (let i = 0; i < keys.length - MAX_TILES; i++) await cache.delete(keys[i])
+  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i])
 }

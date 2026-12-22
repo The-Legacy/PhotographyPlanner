@@ -2,13 +2,16 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import Nav from './components/Nav'
 import MapPage, { type View } from './pages/MapPage'
 import TodayPage from './pages/TodayPage'
+import BucketPage, { FindPage } from './pages/BucketPage'
 import SpotsPage from './pages/SpotsPage'
 import SpotPage from './pages/SpotPage'
 import ShootsPage from './pages/ShootsPage'
 import AccountPage from './pages/AccountPage'
 import { remoteFor, useUser } from './lib/auth'
+import { lastRank } from './lib/bucket'
 import { usePlaceName } from './lib/geo'
 import { GUEST, Library } from './lib/library'
+import type { Photo } from './lib/photos'
 import { go, useRoute } from './lib/router'
 import { newId, useStored, type Spot } from './lib/store'
 import { phaseAt, type LatLng, type Phase } from './lib/sun'
@@ -106,21 +109,32 @@ export default function App() {
     setNotice({ text: 'Spot saved', link: ['Add details', `#/spots/${s.id}`] })
   }
 
+  const addToBucket = ({ thumb, large, page, credit, license, licenseUrl, lat, lng }: Photo, name: string) => {
+    const rank = lastRank(spots)
+    library.putSpot({
+      id: newId(), name, notes: '', lat, lng, createdAt: Date.now(),
+      bucket: { rank, photo: { thumb, large, page, credit, license, licenseUrl } },
+    })
+  }
+
   return (
     <div className="app">
       {mapUsed && (
         <MapPage
           view={view} now={now} spots={spots} spot={spot} title={title} weather={weather} hidden={page !== 'map'}
-          onView={onView} onPhase={onPhase} onNotice={(text) => setNotice({ text })} onSave={save}
+          onView={onView} onPhase={onPhase} onNotice={(text) => setNotice({ text })} onSave={save} onAdd={addToBucket}
           onNow={() => { setNow(new Date()); onView({ when: null }) }}
           onPlan={(at, tz) => plan({ ...last, name: title }, at, tz, spot?.id)}
         />
       )}
       {page === 'today' && <TodayPage {...{ now, title, weather, spots, plans }} place={last} onShow={show} />}
+      {page === 'bucket' && (id === 'find'
+        ? <FindPage near={last} nearName={title} spots={spots} onAdd={addToBucket} />
+        : <BucketPage spots={spots} onSave={library.putSpot} />)}
       {page === 'spots' && !id && <SpotsPage spots={spots} />}
       {page === 'spots' && id && (
         <SpotPage
-          key={id} spot={spots.find((s) => s.id === id)} now={now} onEdit={library.putSpot} onShow={show}
+          key={id} spot={spots.find((s) => s.id === id)} now={now} nextRank={lastRank(spots)} onEdit={library.putSpot} onShow={show}
           onDelete={(s) => { library.removeSpot(s); go('spots') }}
           onPlan={(s, at, tz) => plan(s, at, tz, s.id)}
         />

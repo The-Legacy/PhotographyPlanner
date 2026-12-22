@@ -23,7 +23,7 @@ export default function SpotsPage({ spots }: { spots: Spot[] }) {
             <li key={s.id}>
               <a className="line" href={`#/spots/${s.id}`}>
                 <b>{s.name || 'Unnamed spot'}</b>
-                <span>{[s.kind, s.notes].filter(Boolean).join(': ') || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`}</span>
+                <span>{[s.bucket && !s.bucket.done && 'Bucket list', s.kind, s.notes].filter(Boolean).join(', ') || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`}</span>
               </a>
             </li>
           ))}

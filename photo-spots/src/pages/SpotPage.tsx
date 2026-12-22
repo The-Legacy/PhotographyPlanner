@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
-import { ChevronLeft, Map as MapIcon, Navigation, Trash2 } from 'lucide-react'
+import { Check, ChevronLeft, ListPlus, Map as MapIcon, Navigation, Trash2 } from 'lucide-react'
+import { Credit } from '../components/AreaPhotos'
+import DrivePhotos from '../components/DrivePhotos'
 import { Daily } from '../components/Forecast'
 import Verdict from '../components/Verdict'
 import { getDay, lightOn, middle, type LatLng } from '../lib/sun'
@@ -10,6 +12,7 @@ import { daysFrom, useForecasts } from '../lib/weather'
 type Props = {
   spot: Spot | undefined
   now: Date
+  nextRank: number
   onEdit: (s: Spot) => void
   onDelete: (s: Spot) => void
   onShow: (p: LatLng, at: Date | null, tz: string, spotId?: string) => void
@@ -27,8 +30,8 @@ export default function SpotPage(props: Props) {
   )
 }
 
-function Detail({ spot, now, onEdit, onDelete, onShow, onPlan }: Props & { spot: Spot }) {
-  const { lat, lng } = spot
+function Detail({ spot, now, nextRank, onEdit, onDelete, onShow, onPlan }: Props & { spot: Spot }) {
+  const { lat, lng, bucket } = spot
   const forecast = useForecasts([spot]).get(spot)
   const tz = forecast?.tz ?? deviceTz
   const today = isoIn(now, tz)
@@ -40,11 +43,18 @@ function Detail({ spot, now, onEdit, onDelete, onShow, onPlan }: Props & { spot:
 
   return (
     <main className="page">
-      <a className="back" href="#/spots"><ChevronLeft size={18} /> Spots</a>
+      {bucket && !bucket.done
+        ? <a className="back" href="#/bucket"><ChevronLeft size={18} /> Bucket list</a>
+        : <a className="back" href="#/spots"><ChevronLeft size={18} /> Spots</a>}
+      {bucket?.photo && <img className="cover" src={bucket.photo.large} alt={`${spot.name}, by ${bucket.photo.credit}`} crossOrigin="anonymous" />}
       <h1>{spot.name || 'Unnamed spot'}</h1>
+      {bucket?.photo && <Credit photo={bucket.photo} />}
       <div className="actions" style={{ marginTop: 14 }}>
         <button className="primary" onClick={() => onShow(spot, null, tz, spot.id)}><MapIcon size={16} /> Show on map</button>
         <a href={`https://maps.apple.com/?daddr=${lat},${lng}`} target="_blank" rel="noreferrer"><Navigation size={16} /> Directions</a>
+        {bucket
+          ? <button aria-pressed={!!bucket.done} onClick={() => onEdit({ ...spot, bucket: { ...bucket, done: !bucket.done } })}><Check size={16} /> {bucket.done ? 'Been there' : 'Mark as visited'}</button>
+          : <button onClick={() => onEdit({ ...spot, bucket: { rank: nextRank } })}><ListPlus size={16} /> Add to bucket list</button>}
       </div>
 
       {days.length > 0 && (
@@ -68,6 +78,9 @@ function Detail({ spot, now, onEdit, onDelete, onShow, onPlan }: Props & { spot:
         )))}
       </ul>
 
+      <h2>Your photos</h2>
+      <DrivePhotos items={spot.drive ?? []} onChange={(drive) => onEdit({ ...spot, drive })} />
+
       <h2>Details</h2>
       <div className="editor">
         <label>Name<input value={spot.name} maxLength={120} onChange={(e) => onEdit({ ...spot, name: e.target.value })} /></label>
@@ -77,6 +90,7 @@ function Detail({ spot, now, onEdit, onDelete, onShow, onPlan }: Props & { spot:
           ))}
         </div>
         <label>Notes<textarea rows={4} maxLength={5000} value={spot.notes} placeholder="Parking, lens, access, tides" onChange={(e) => onEdit({ ...spot, notes: e.target.value })} /></label>
+        {bucket && <button className="linkish" onClick={() => onEdit({ ...spot, bucket: undefined })}>Remove from bucket list</button>}
         <button className="danger" onClick={() => confirm(`Delete “${spot.name}”?`) && onDelete(spot)}><Trash2 size={16} /> Delete spot</button>
       </div>
     </main>

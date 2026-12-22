@@ -7,7 +7,7 @@ const subscribe = (fn: () => void) => {
   return () => removeEventListener('hashchange', fn)
 }
 
-export const PAGES = ['today', 'map', 'spots', 'shoots', 'account'] as const
+export const PAGES = ['today', 'map', 'bucket', 'spots', 'shoots', 'account'] as const
 export type Page = (typeof PAGES)[number]
 
 export function useRoute(): { page: Page; id: string | null } {

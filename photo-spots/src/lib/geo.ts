@@ -26,6 +26,25 @@ export function parseCoords(q: string): Hit | null {
 }
 
 export async function search(q: string, near: LatLng, signal: AbortSignal): Promise<Hit[]> {
+  try {
+    return await searchPhoton(q, near, signal)
+  } catch (err) {
+    if (signal.aborted) throw err
+    return searchBackup(q, signal)
+  }
+}
+
+/** Towns, parks and peaks only, but it covers for Photon when that's down. */
+async function searchBackup(q: string, signal: AbortSignal): Promise<Hit[]> {
+  const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6`, { signal })
+  if (!res.ok) throw new Error(String(res.status))
+  type Result = { name: string; latitude: number; longitude: number; admin1?: string; country?: string }
+  return (((await res.json()).results ?? []) as Result[]).map((r) => ({
+    lat: r.latitude, lng: r.longitude, name: r.name, detail: [r.admin1, r.country].filter(Boolean).join(', '),
+  }))
+}
+
+async function searchPhoton(q: string, near: LatLng, signal: AbortSignal): Promise<Hit[]> {
   const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${near.lat.toFixed(1)}&lon=${near.lng.toFixed(1)}`, { signal })
   if (!res.ok) throw new Error(String(res.status))
   return ((await res.json()).features as Feature[]).map(toHit)

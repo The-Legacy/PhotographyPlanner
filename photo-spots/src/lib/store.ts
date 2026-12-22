@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
+import { driveItem, type DriveItem } from './drive.ts'
+import type { Photo } from './photos.ts'
 
 export const KINDS = ['Landscape', 'City', 'Water', 'Portrait', 'Wildlife', 'Night'] as const
 export type Kind = (typeof KINDS)[number]
-export type Spot = { id: string; name: string; notes: string; lat: number; lng: number; createdAt: number; kind?: Kind }
+/** Present on spots that are on the bucket list. Lower ranks come first. */
+export type Bucket = { rank: number; done?: boolean; photo?: Cover }
+export type Cover = Pick<Photo, 'thumb' | 'large' | 'page' | 'credit' | 'license' | 'licenseUrl'>
+export type Spot = { id: string; name: string; notes: string; lat: number; lng: number; createdAt: number; kind?: Kind; bucket?: Bucket; drive?: DriveItem[] }
 export type Plan = { id: string; name: string; lat: number; lng: number; at: number; tz: string; spotId?: string }
 
 // randomUUID only exists on https/localhost; the phone may use the dev server over plain http.
@@ -41,11 +46,25 @@ export function parseBackup(text: string): { spots: Spot[]; plans: Plan[] } {
     notes: typeof s.notes === 'string' ? s.notes : '',
     createdAt: typeof s.createdAt === 'number' ? s.createdAt : 0,
     kind: KINDS.find((k) => k === s.kind),
+    bucket: bucketFrom(s.bucket),
+    drive: Array.isArray(s.drive) ? s.drive.flatMap((d) => driveItem(record(d) ?? {}) ?? []) : undefined,
   }))
   const plans = (Array.isArray(o.plans) ? o.plans : []).map(record).filter((p) => p !== null)
     .filter((p) => located(p) && typeof p.at === 'number' && validTz(p.tz))
     .map((p) => p as unknown as Plan)
   return { spots, plans }
+}
+
+function bucketFrom(x: unknown): Bucket | undefined {
+  const b = record(x)
+  if (!b || typeof b.rank !== 'number' || !Number.isFinite(b.rank)) return undefined
+  const p = record(b.photo)
+  const text = (k: string) => (typeof p?.[k] === 'string' ? (p[k] as string) : '')
+  const from = (k: string) => /^https:\/\/([a-z]+\.)*wikimedia\.org\//.test(text(k))
+  const licenseUrl = text('licenseUrl').startsWith('https://') ? text('licenseUrl') : ''
+  const photo = from('thumb') && from('large') && from('page')
+    ? { thumb: text('thumb'), large: text('large'), page: text('page'), credit: text('credit'), license: text('license'), licenseUrl } : undefined
+  return { rank: b.rank, done: b.done === true, photo }
 }
 
 function validTz(tz: unknown) {

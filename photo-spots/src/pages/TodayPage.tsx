@@ -35,7 +35,9 @@ export default function TodayPage({ now, place, title, weather, spots, plans, on
     : next ? `${next.label} in ${fmtSpan(next.start.getTime() - now.getTime())}` : 'No golden or blue hour today'
 
   const upcoming = plans.filter((p) => p.at > now.getTime() - 3600_000).sort((a, b) => a.at - b.at).slice(0, 3)
-  const checked = spots.slice(0, MAX_SPOTS)
+  // Far-off bucket list places only fill whatever room is left.
+  const wish = (s: Spot) => Number(!!s.bucket && !s.bucket.done)
+  const checked = [...spots].sort((a, b) => wish(a) - wish(b)).slice(0, MAX_SPOTS)
   const forecasts = useForecasts([...checked, ...upcoming])
   const ranked = checked.map((s) => {
     const f = forecasts.get(s)
@@ -101,7 +103,7 @@ export default function TodayPage({ now, place, title, weather, spots, plans, on
           ))}
         </ul>
       ) : <p className="empty">Save a few spots on the map and this shows which one has the best light coming up.</p>}
-      {spots.length > MAX_SPOTS && <p className="hint">Showing your {MAX_SPOTS} newest spots.</p>}
+      {spots.length > MAX_SPOTS && <p className="hint">Showing {MAX_SPOTS} of your spots.</p>}
 
       {upcoming.length > 0 && (
         <>

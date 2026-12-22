@@ -6,7 +6,8 @@ A photography planner that runs in the browser and installs as an app on your ph
 
 - **Today**: the next golden or blue hour, hourly weather and a 10-day forecast, which of your spots has the best sky for it, and upcoming shoots.
 - **Map**: streets, satellite or dark, with optional 3D terrain and search. The ring around the pin is the sky seen from above: the rim is the horizon and the center is straight up. Drag the timeline to move the sun. The Night tab covers darkness and the Milky Way.
-- **Spots**: saved places. Each has its own page with notes and a week of golden hours.
+- **Bucket**: places you want to shoot, ranked by dragging. **Find places** and the map's Photos tab show photos taken nearby.
+- **Spots**: saved places. Each has its own page with notes, a week of golden hours, and your own photos linked from Google Drive.
 - **Shoots**: a place and a moment, which you can add to your calendar.
 - **Account**: optional sign-in to sync devices, plus backup and restore.
 
@@ -23,8 +24,10 @@ Only Supabase needs an account or key. Check their terms before making the app p
 | OpenFreeMap | street and dark maps | the map area viewed |
 | Esri World Imagery | satellite | the map area viewed |
 | AWS Terrain Tiles | 3D terrain | the map area viewed |
-| Open-Meteo | forecast, time zone | coordinates rounded to about 1 km |
+| Open-Meteo | forecast, time zone, backup place search | coordinates rounded to about 1 km, search text |
 | Supabase (if set up) | sign-in, sync | email, spots and shoots |
+| Wikimedia Commons | photos of an area | coordinates searched |
+| Google Drive | previews of photos you link | the linked file's id |
 | Photon (komoot) | search, place names | search text, chosen coordinates |
 
 ## Setup
@@ -64,6 +67,7 @@ Installing as an app and offline support need **HTTPS**. Deploy the production b
 - `src/lib/library.ts`: saved spots and shoots, offline changes and syncing
 - `src/lib/auth.ts`: Supabase sign-in and storage
 - `src/lib/store.ts`, `src/lib/files.ts`: data types, backups, calendar files
+- `src/lib/photos.ts`, `src/lib/bucket.ts`: area photos, bucket list ranking
 - `src/pages/`: one file per page
 - `src/components/`: map, sun dial, timeline, search and shared pieces
 - `supabase/schema.sql`: database table and privacy rules
