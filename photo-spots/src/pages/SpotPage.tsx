@@ -1,5 +1,5 @@
-import { useMemo } from 'react'
-import { Check, ChevronLeft, ListPlus, Map as MapIcon, Navigation, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Check, ChevronLeft, ListPlus, Map as MapIcon, Navigation, Pencil, Trash2 } from 'lucide-react'
 import { Credit } from '../components/AreaPhotos'
 import DrivePhotos from '../components/DrivePhotos'
 import { Daily } from '../components/Forecast'
@@ -32,6 +32,7 @@ export default function SpotPage(props: Props) {
 
 function Detail({ spot, now, nextRank, onEdit, onDelete, onShow, onPlan }: Props & { spot: Spot }) {
   const { lat, lng, bucket } = spot
+  const [name, setName] = useState<string | null>(null)
   const forecast = useForecasts([spot]).get(spot)
   const tz = forecast?.tz ?? deviceTz
   const today = isoIn(now, tz)
@@ -47,7 +48,20 @@ function Detail({ spot, now, nextRank, onEdit, onDelete, onShow, onPlan }: Props
         ? <a className="back" href="#/bucket"><ChevronLeft size={18} /> Bucket list</a>
         : <a className="back" href="#/spots"><ChevronLeft size={18} /> Spots</a>}
       {bucket?.photo && <img className="cover" src={bucket.photo.large} alt={`${spot.name}, by ${bucket.photo.credit}`} crossOrigin="anonymous" />}
-      <h1>{spot.name || 'Unnamed spot'}</h1>
+      {name === null ? (
+        <div className="title">
+          <h1>{spot.name || 'Unnamed spot'}</h1>
+          <button className="linkish" onClick={() => setName(spot.name)}><Pencil size={16} /> Rename</button>
+        </div>
+      ) : (
+        <form className="name-form" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; onEdit({ ...spot, name: name.trim() }); setName(null) }}>
+          <label className="sr" htmlFor="spot-name">Spot name</label>
+          <input id="spot-name" autoFocus value={name} maxLength={120} autoComplete="off" enterKeyHint="done"
+            onFocus={(e) => e.currentTarget.select()} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setName(null)} />
+          <button className="primary" disabled={!name.trim()}>Save</button>
+          <button type="button" onClick={() => setName(null)}>Cancel</button>
+        </form>
+      )}
       {bucket?.photo && <Credit photo={bucket.photo} />}
       <div className="actions" style={{ marginTop: 14 }}>
         <button className="primary" onClick={() => onShow(spot, null, tz, spot.id)}><MapIcon size={16} /> Show on map</button>
@@ -81,9 +95,8 @@ function Detail({ spot, now, nextRank, onEdit, onDelete, onShow, onPlan }: Props
       <h2>Your photos</h2>
       <DrivePhotos items={spot.drive ?? []} onChange={(drive) => onEdit({ ...spot, drive })} />
 
-      <h2>Details</h2>
+      <h2>Notes</h2>
       <div className="editor">
-        <label>Name<input value={spot.name} maxLength={120} onChange={(e) => onEdit({ ...spot, name: e.target.value })} /></label>
         <div className="chips" role="group" aria-label="Type of photo">
           {KINDS.map((k) => (
             <button key={k} className={spot.kind === k ? 'on' : ''} aria-pressed={spot.kind === k} onClick={() => onEdit({ ...spot, kind: spot.kind === k ? undefined : k })}>{k}</button>

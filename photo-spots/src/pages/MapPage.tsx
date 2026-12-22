@@ -36,12 +36,13 @@ type Props = {
   onNow: () => void
   onPhase: (p: Phase) => void
   onNotice: (text: string) => void
-  onSave: () => void
+  placeName: string | null
+  onSave: (name: string) => void
   onAdd: AddToBucket
   onPlan: (at: Date, tz: string) => void
 }
 
-export default function MapPage({ view, now, spots, spot, title, weather, hidden, onView, onNow, onPhase, onNotice, onSave, onAdd, onPlan }: Props) {
+export default function MapPage({ view, now, spots, spot, title, weather, hidden, onView, onNow, onPhase, onNotice, placeName, onSave, onAdd, onPlan }: Props) {
   const { place, when, flyTo } = view
   const { forecast, status, tz } = weather
   const [base, setBase] = useStored<BaseMap>('photo-spots:base:v1', 'streets')
@@ -49,6 +50,8 @@ export default function MapPage({ view, now, spots, spot, title, weather, hidden
   const [layersOpen, setLayersOpen] = useState(false)
   const [tab, setTab] = useState<'light' | 'night' | 'photos'>('light')
   const [open, setOpen] = useState(false)
+  // The name being typed for a new spot, or null when not saving one.
+  const [naming, setNaming] = useState<string | null>(null)
   const [wide, setWide] = useState(wideQuery.matches)
 
   useEffect(() => {
@@ -96,6 +99,7 @@ export default function MapPage({ view, now, spots, spot, title, weather, hidden
   const jump = (t: Date) => setWhen({ iso: isoIn(t, tz), minutes: minutesIn(t, tz) })
   const go = (p: LatLng, spotId: string | null = null) => {
     const next = { lat: p.lat, lng: p.lng }
+    setNaming(null)
     onView({ place: next, spotId, flyTo: next })
   }
 
@@ -114,7 +118,7 @@ export default function MapPage({ view, now, spots, spot, title, weather, hidden
       <MapView
         selected={place} spots={spots} activeId={spot?.id ?? null} rays={rays} base={base} terrain={terrain} flyTo={flyTo}
         padding={wide ? WIDE_PADDING : PHONE_PADDING}
-        onPick={(p) => { onView({ place: p, spotId: null }); setLayersOpen(false) }}
+        onPick={(p) => { onView({ place: p, spotId: null }); setLayersOpen(false); setNaming(null) }}
         onSpotClick={(s) => go(s, s.id)}
       >
         <Dial sunPath={sunPath} moonPath={moonPath} sun={sun} moon={moon} core={showCore ? core : null} sunrise={sunrise} sunset={sunset} />
@@ -165,13 +169,21 @@ export default function MapPage({ view, now, spots, spot, title, weather, hidden
           onScrub={(m) => setWhen({ iso, minutes: m })}
         />
 
-        <div className="actions main-actions">
+        {naming !== null && !spot ? (
+          <form className="name-form" onSubmit={(e) => { e.preventDefault(); if (!naming.trim()) return; onSave(naming.trim()); setNaming(null) }}>
+            <label className="sr" htmlFor="new-spot-name">Name this spot</label>
+            <input id="new-spot-name" autoFocus value={naming} maxLength={120} placeholder="Name this spot" autoComplete="off" enterKeyHint="done"
+              onFocus={(e) => e.currentTarget.select()} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setNaming(null)} />
+            <button className="primary" disabled={!naming.trim()}>Save</button>
+            <button type="button" onClick={() => setNaming(null)}>Cancel</button>
+          </form>
+        ) : <div className="actions main-actions">
           {spot
-            ? <a href={`#/spots/${spot.id}`}><Pencil size={16} /> Details</a>
-            : <button className="primary" onClick={onSave}><Bookmark size={16} /> Save spot</button>}
+            ? <a href={`#/spots/${spot.id}`}><Pencil size={16} /> Edit spot</a>
+            : <button className="primary" onClick={() => setNaming(placeName ?? '')}><Bookmark size={16} /> Save spot</button>}
           <button className={spot ? 'primary' : ''} onClick={() => onPlan(at, tz)}><CalendarPlus size={16} /> Plan shoot</button>
           <a href={`https://maps.apple.com/?daddr=${place.lat},${place.lng}`} target="_blank" rel="noreferrer"><Navigation size={16} /> Directions</a>
-        </div>
+        </div>}
 
         <nav className="tabs">
           {TABS.map(([id, label]) => (

@@ -102,11 +102,11 @@ export default function App() {
     library.putPlan({ id: newId(), name: p.name, lat: p.lat, lng: p.lng, at: at.getTime(), tz, spotId })
     setNotice({ text: `Shoot planned for ${fmtDay(at, tz)}, ${fmtTime(at, tz)}`, link: ['View', '#/shoots'] })
   }
-  const save = () => {
-    const s: Spot = { id: newId(), name: placeName ?? 'New spot', notes: '', ...last, createdAt: Date.now() }
+  const save = (name: string) => {
+    const s: Spot = { id: newId(), name, notes: '', ...last, createdAt: Date.now() }
     library.putSpot(s)
     onView({ spotId: s.id })
-    setNotice({ text: 'Spot saved', link: ['Add details', `#/spots/${s.id}`] })
+    setNotice({ text: 'Spot saved', link: ['Add notes', `#/spots/${s.id}`] })
   }
 
   const addToBucket = ({ thumb, large, page, credit, license, licenseUrl, lat, lng }: Photo, name: string) => {
@@ -122,7 +122,7 @@ export default function App() {
       {mapUsed && (
         <MapPage
           view={view} now={now} spots={spots} spot={spot} title={title} weather={weather} hidden={page !== 'map'}
-          onView={onView} onPhase={onPhase} onNotice={(text) => setNotice({ text })} onSave={save} onAdd={addToBucket}
+          onView={onView} onPhase={onPhase} onNotice={(text) => setNotice({ text })} placeName={placeName} onSave={save} onAdd={addToBucket}
           onNow={() => { setNow(new Date()); onView({ when: null }) }}
           onPlan={(at, tz) => plan({ ...last, name: title }, at, tz, spot?.id)}
         />
