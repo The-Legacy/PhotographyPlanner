@@ -1,6 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { ChevronLeft, GripVertical, Image as ImageIcon, RotateCcw } from 'lucide-react'
-import AreaPhotos, { type AddToBucket } from '../components/AreaPhotos'
+import { Check, ChevronLeft, GripVertical, Image as ImageIcon, ListPlus, RotateCcw } from 'lucide-react'
 import SearchBar from '../components/SearchBar'
 import { beenTo, move, toGo, type Listed } from '../lib/bucket'
 import type { Hit } from '../lib/geo'
@@ -84,7 +83,7 @@ export default function BucketPage({ spots, onSave }: Props) {
           </ol>
         </>
       ) : (
-        <p className="empty">{done.length ? 'You’ve been everywhere on your list. Time to find more.' : 'Find a place, browse photos people have taken there, and add the ones you want to shoot.'}</p>
+        <p className="empty">{done.length ? 'You’ve been everywhere on your list. Time to find more.' : 'Find a place you want to shoot and add it to your list.'}</p>
       )}
       <p className="sr" role="status">{said}</p>
 
@@ -110,16 +109,27 @@ function Cover({ spot }: { spot: Listed }) {
   return photo ? <img src={photo.thumb} alt="" crossOrigin="anonymous" draggable={false} /> : <span className="no-photo"><ImageIcon size={26} aria-hidden="true" /></span>
 }
 
-export function FindPage({ near, nearName, spots, onAdd }: { near: LatLng; nearName: string; spots: Spot[]; onAdd: AddToBucket }) {
+export type AddPlace = (place: LatLng, name: string) => void
+
+export function FindPage({ near, nearName, onAdd }: { near: LatLng; nearName: string; onAdd: AddPlace }) {
   const [hit, setHit] = useState<Hit | null>(null)
-  const name = hit?.name ?? nearName
+  const [name, setName] = useState('')
+  const [added, setAdded] = useState('')
+  const pick = (h: Hit) => { setHit(h); setName(h.name); setAdded('') }
   return (
     <main className="page">
       <a className="back" href="#/bucket"><ChevronLeft size={18} /> Bucket list</a>
       <h1>Where do you want to shoot?</h1>
-      <SearchBar near={hit ?? near} onPick={setHit} />
-      <h2>Around {name}</h2>
-      <AreaPhotos place={hit ?? near} placeName={name} spots={spots} onAdd={onAdd} />
+      <SearchBar near={hit ?? near} onPick={pick} />
+      {hit ? (
+        <form className="drive-form" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; onAdd(hit, name.trim()); setAdded(name.trim()); setHit(null) }}>
+          <label>Name this place<input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required /></label>
+          <button className="primary"><ListPlus size={18} /> Add</button>
+        </form>
+      ) : (
+        <p className="hint">Search for a town, landmark or coordinates near {nearName}, or anywhere else.</p>
+      )}
+      {added && <p className="on-list" role="status"><Check size={18} aria-hidden="true" /> {added} added. <a href="#/bucket">View list</a></p>}
     </main>
   )
 }

@@ -117,6 +117,10 @@ export default function App() {
     })
   }
 
+  const addPlace = ({ lat, lng }: LatLng, name: string) => {
+    library.putSpot({ id: newId(), name, notes: '', lat, lng, createdAt: Date.now(), bucket: { rank: lastRank(spots) } })
+  }
+
   return (
     <div className="app">
       {mapUsed && (
@@ -129,7 +133,7 @@ export default function App() {
       )}
       {page === 'today' && <TodayPage {...{ now, title, weather, spots, plans }} place={last} onShow={show} />}
       {page === 'bucket' && (id === 'find'
-        ? <FindPage near={last} nearName={title} spots={spots} onAdd={addToBucket} />
+        ? <FindPage near={last} nearName={title} onAdd={addPlace} />
         : <BucketPage spots={spots} onSave={library.putSpot} />)}
       {page === 'spots' && !id && <SpotsPage spots={spots} />}
       {page === 'spots' && id && (
