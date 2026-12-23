@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Check, ChevronLeft, ListPlus, Map as MapIcon, Navigation, Pencil, Trash2 } from 'lucide-react'
+import { Check, ChevronLeft, ListPlus, Map as MapIcon, Navigation, Pencil } from 'lucide-react'
 import { Credit } from '../components/AreaPhotos'
+import DeleteButton from '../components/DeleteButton'
 import DrivePhotos from '../components/DrivePhotos'
 import { Daily } from '../components/Forecast'
 import Verdict from '../components/Verdict'
@@ -69,6 +70,7 @@ function Detail({ spot, now, nextRank, onEdit, onDelete, onShow, onPlan }: Props
         {bucket
           ? <button aria-pressed={!!bucket.done} onClick={() => onEdit({ ...spot, bucket: { ...bucket, done: !bucket.done } })}><Check size={16} /> {bucket.done ? 'Been there' : 'Mark as visited'}</button>
           : <button onClick={() => onEdit({ ...spot, bucket: { rank: nextRank } })}><ListPlus size={16} /> Add to bucket list</button>}
+        <DeleteButton spot={spot} onDelete={onDelete} className="danger" label="Delete" />
       </div>
 
       {days.length > 0 && (
@@ -104,7 +106,6 @@ function Detail({ spot, now, nextRank, onEdit, onDelete, onShow, onPlan }: Props
         </div>
         <label>Notes<textarea rows={4} maxLength={5000} value={spot.notes} placeholder="Parking, lens, access, tides" onChange={(e) => onEdit({ ...spot, notes: e.target.value })} /></label>
         {bucket && <button className="linkish" onClick={() => onEdit({ ...spot, bucket: undefined })}>Remove from bucket list</button>}
-        <button className="danger" onClick={() => confirm(`Delete “${spot.name}”?`) && onDelete(spot)}><Trash2 size={16} /> Delete spot</button>
       </div>
     </main>
   )

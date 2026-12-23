@@ -9,7 +9,7 @@ A photography planner that runs in the browser and installs as an app on your ph
 - **Bucket**: places you want to shoot, ranked by dragging. **Find places** and the map's Photos tab show photos taken nearby.
 - **Spots**: saved places. Each has its own page with notes, a week of golden hours, and your own photos linked from Google Drive.
 - **Shoots**: a place and a moment, which you can add to your calendar.
-- **Account**: optional sign-in to sync devices, plus backup and restore.
+- **Account**: sign-in, which is needed to save anything and syncs devices, plus backup and restore.
 
 Once installed, the app opens without signal and shows street and dark map tiles you've viewed recently.
 
@@ -42,7 +42,7 @@ npm run dev
 
 ## Turning on sign-in
 
-The app runs without accounts until these steps are done.
+Until these steps are done the app runs without accounts and saves everything on the device. Afterwards anyone can look around, but saving spots, shoots or bucket list places needs an account.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. In **SQL Editor**, paste all of `supabase/schema.sql` and run it. This creates the table and the rules that keep each person's data private.

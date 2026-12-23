@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import DeleteButton from '../components/DeleteButton'
 import { KINDS, type Kind, type Spot } from '../lib/store'
 
-export default function SpotsPage({ spots }: { spots: Spot[] }) {
+export default function SpotsPage({ spots, onDelete }: { spots: Spot[]; onDelete: (s: Spot) => void }) {
   const [kind, setKind] = useState<Kind | null>(null)
   const kinds = KINDS.filter((k) => spots.some((s) => s.kind === k))
   const shown = kind && kinds.includes(kind) ? spots.filter((s) => s.kind === kind) : spots
@@ -25,6 +26,7 @@ export default function SpotsPage({ spots }: { spots: Spot[] }) {
                 <b>{s.name || 'Unnamed spot'}</b>
                 <span>{[s.bucket && !s.bucket.done && 'Bucket list', s.kind, s.notes].filter(Boolean).join(', ') || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`}</span>
               </a>
+              <DeleteButton spot={s} onDelete={onDelete} />
             </li>
           ))}
         </ul>

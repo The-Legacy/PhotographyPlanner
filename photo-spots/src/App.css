@@ -237,6 +237,17 @@ h1 { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsi
 .name-form input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; font-size: 16px; color: var(--ink); background: var(--raise); border: 1px solid var(--line); border-radius: 12px; }
 .name-form button { min-height: 46px; padding: 0 14px; border-radius: 12px; font-size: 15px; font-weight: 600; }
 
+.card-delete { position: absolute; z-index: 2; right: 8px; top: 8px; display: grid; place-items: center; width: 44px; height: 44px; color: #fff; }
+.card-delete svg { box-sizing: content-box; padding: 8px; border-radius: 50%; background: rgb(11 16 38 / 0.65); }
+.page .actions .danger { border-color: transparent; color: var(--danger); }
+.ask { width: min(400px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 20px; color: var(--ink); background: var(--bg); box-shadow: 0 12px 50px rgb(5 7 15 / 0.6); }
+.ask::backdrop { background: rgb(5 7 15 / 0.65); }
+.ask > div { display: grid; gap: 10px; padding: 22px; }
+.page .ask h2 { margin: 0; overflow-wrap: anywhere; }
+.ask p { margin-bottom: 8px; color: var(--mute); }
+.ask button { min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; font-weight: 600; }
+.ask .danger-fill { background: #c4291f; border-color: #c4291f; color: #fff; }
+
 /* ---------- lists ---------- */
 .list { display: grid; }
 .list li { border-bottom: 1px solid var(--line); }
@@ -303,7 +314,7 @@ h1 { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsi
 .error { color: var(--danger); font-weight: 600; font-size: 15px; }
 .page .editor { margin: 20px 0 0; }
 
-@media (max-width: 385px) {
+@media (max-width: 400px) {
   .main-actions > * { padding: 0 6px; }
   .main-actions svg { display: none; }
   .clock time { font-size: 33px; }

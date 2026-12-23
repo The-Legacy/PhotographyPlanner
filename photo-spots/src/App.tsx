@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import Nav from './components/Nav'
 import MapPage, { type View } from './pages/MapPage'
 import TodayPage from './pages/TodayPage'
@@ -7,7 +7,7 @@ import SpotsPage from './pages/SpotsPage'
 import SpotPage from './pages/SpotPage'
 import ShootsPage from './pages/ShootsPage'
 import AccountPage from './pages/AccountPage'
-import { remoteFor, useUser } from './lib/auth'
+import { remoteFor, supabase, useUser } from './lib/auth'
 import { lastRank } from './lib/bucket'
 import { usePlaceName } from './lib/geo'
 import { GUEST, Library } from './lib/library'
@@ -76,6 +76,31 @@ export default function App() {
     if (recovering) go('account')
   }, [recovering])
 
+  // Making things needs an account, once accounts are set up. The action waits here
+  // while the person signs in, then runs and takes them back to where they were.
+  const [pending, setPending] = useState<{ why: string; back: string; run: (l: Library) => void } | null>(null)
+  const signedIn = !supabase || !!user
+  const whenSignedIn = (why: string, run: (l: Library) => void) => {
+    if (signedIn) return run(library)
+    setPending({ why, back: location.hash.replace(/^#\//, ''), run })
+    go('account')
+  }
+  useEffect(() => {
+    // Going anywhere else instead drops it.
+    const moved = () => {
+      if (!location.hash.startsWith('#/account')) setPending(null)
+    }
+    addEventListener('hashchange', moved)
+    return () => removeEventListener('hashchange', moved)
+  }, [])
+  const resumed = useRef<unknown>(null)
+  useEffect(() => {
+    if (!pending || !user || library.owner !== user.id || resumed.current === pending) return
+    resumed.current = pending
+    pending.run(library)
+    go(pending.back)
+  }, [pending, user, library])
+
   const view: View = { place: last, ...rest }
   const onView = ({ place, ...patch }: Partial<View>) => {
     if (place) setLast(place)
@@ -99,8 +124,10 @@ export default function App() {
     go('map')
   }
   const plan = (p: LatLng & { name: string }, at: Date, tz: string, spotId?: string) => {
-    library.putPlan({ id: newId(), name: p.name, lat: p.lat, lng: p.lng, at: at.getTime(), tz, spotId })
-    setNotice({ text: `Shoot planned for ${fmtDay(at, tz)}, ${fmtTime(at, tz)}`, link: ['View', '#/shoots'] })
+    whenSignedIn('Sign in to plan shoots', (l) => {
+      l.putPlan({ id: newId(), name: p.name, lat: p.lat, lng: p.lng, at: at.getTime(), tz, spotId })
+      setNotice({ text: `Shoot planned for ${fmtDay(at, tz)}, ${fmtTime(at, tz)}`, link: ['View', '#/shoots'] })
+    })
   }
   const save = (name: string) => {
     const s: Spot = { id: newId(), name, notes: '', ...last, createdAt: Date.now() }
@@ -110,15 +137,21 @@ export default function App() {
   }
 
   const addToBucket = ({ thumb, large, page, credit, license, licenseUrl, lat, lng }: Photo, name: string) => {
-    const rank = lastRank(spots)
-    library.putSpot({
-      id: newId(), name, notes: '', lat, lng, createdAt: Date.now(),
-      bucket: { rank, photo: { thumb, large, page, credit, license, licenseUrl } },
+    whenSignedIn('Sign in to start your bucket list', (l) => {
+      l.putSpot({
+        id: newId(), name, notes: '', lat, lng, createdAt: Date.now(),
+        bucket: { rank: lastRank(l.snapshot().spots), photo: { thumb, large, page, credit, license, licenseUrl } },
+      })
+      setNotice({ text: `${name} is on your bucket list`, link: ['View', '#/bucket'] })
     })
   }
 
   const addPlace = ({ lat, lng }: LatLng, name: string) => {
-    library.putSpot({ id: newId(), name, notes: '', lat, lng, createdAt: Date.now(), bucket: { rank: lastRank(spots) } })
+    whenSignedIn('Sign in to start your bucket list', (l) => {
+      l.putSpot({ id: newId(), name, notes: '', lat, lng, createdAt: Date.now(), bucket: { rank: lastRank(l.snapshot().spots) } })
+      // The page confirms this itself, unless signing in came between.
+      if (!signedIn) setNotice({ text: `${name} is on your bucket list`, link: ['View', '#/bucket'] })
+    })
   }
 
   return (
@@ -126,7 +159,7 @@ export default function App() {
       {mapUsed && (
         <MapPage
           view={view} now={now} spots={spots} spot={spot} title={title} weather={weather} hidden={page !== 'map'}
-          onView={onView} onPhase={onPhase} onNotice={(text) => setNotice({ text })} placeName={placeName} onSave={save} onAdd={addToBucket}
+          onView={onView} onPhase={onPhase} onNotice={(text) => setNotice({ text })} placeName={placeName} onStartSave={(start) => whenSignedIn('Sign in to save spots', start)} onSave={save} onAdd={addToBucket}
           onNow={() => { setNow(new Date()); onView({ when: null }) }}
           onPlan={(at, tz) => plan({ ...last, name: title }, at, tz, spot?.id)}
         />
@@ -134,8 +167,8 @@ export default function App() {
       {page === 'today' && <TodayPage {...{ now, title, weather, spots, plans }} place={last} onShow={show} />}
       {page === 'bucket' && (id === 'find'
         ? <FindPage near={last} nearName={title} onAdd={addPlace} />
-        : <BucketPage spots={spots} onSave={library.putSpot} />)}
-      {page === 'spots' && !id && <SpotsPage spots={spots} />}
+        : <BucketPage spots={spots} onSave={library.putSpot} onDelete={library.removeSpot} />)}
+      {page === 'spots' && !id && <SpotsPage spots={spots} onDelete={library.removeSpot} />}
       {page === 'spots' && id && (
         <SpotPage
           key={id} spot={spots.find((s) => s.id === id)} now={now} nextRank={lastRank(spots)} onEdit={library.putSpot} onShow={show}
@@ -144,7 +177,7 @@ export default function App() {
         />
       )}
       {page === 'shoots' && <ShootsPage plans={plans} spots={spots} now={now} onShow={show} onDelete={library.removePlan} />}
-      {page === 'account' && <AccountPage key={user?.id ?? GUEST} {...{ user, recovering, doneRecovering, library }} />}
+      {page === 'account' && <AccountPage key={user?.id ?? GUEST} {...{ user, recovering, doneRecovering, library }} why={pending?.why} />}
       {notice && <p className={page === 'map' ? 'notice on-map' : 'notice'} role="status">{notice.text}{notice.link && <a href={notice.link[1]} onClick={() => setNotice(null)}>{notice.link[0]}</a>}</p>}
       <Nav page={page} />
     </div>

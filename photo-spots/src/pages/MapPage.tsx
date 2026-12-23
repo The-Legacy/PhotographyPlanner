@@ -37,12 +37,14 @@ type Props = {
   onPhase: (p: Phase) => void
   onNotice: (text: string) => void
   placeName: string | null
+  /** Runs the action now, or after signing in when that's needed first. */
+  onStartSave: (start: () => void) => void
   onSave: (name: string) => void
   onAdd: AddToBucket
   onPlan: (at: Date, tz: string) => void
 }
 
-export default function MapPage({ view, now, spots, spot, title, weather, hidden, onView, onNow, onPhase, onNotice, placeName, onSave, onAdd, onPlan }: Props) {
+export default function MapPage({ view, now, spots, spot, title, weather, hidden, onView, onNow, onPhase, onNotice, placeName, onStartSave, onSave, onAdd, onPlan }: Props) {
   const { place, when, flyTo } = view
   const { forecast, status, tz } = weather
   const [base, setBase] = useStored<BaseMap>('photo-spots:base:v1', 'streets')
@@ -180,7 +182,7 @@ export default function MapPage({ view, now, spots, spot, title, weather, hidden
         ) : <div className="actions main-actions">
           {spot
             ? <a href={`#/spots/${spot.id}`}><Pencil size={16} /> Edit spot</a>
-            : <button className="primary" onClick={() => setNaming(placeName ?? '')}><Bookmark size={16} /> Save spot</button>}
+            : <button className="primary" onClick={() => onStartSave(() => setNaming(placeName ?? ''))}><Bookmark size={16} /> Save spot</button>}
           <button className={spot ? 'primary' : ''} onClick={() => onPlan(at, tz)}><CalendarPlus size={16} /> Plan shoot</button>
           <a href={`https://maps.apple.com/?daddr=${place.lat},${place.lng}`} target="_blank" rel="noreferrer"><Navigation size={16} /> Directions</a>
         </div>}
@@ -195,7 +197,8 @@ export default function MapPage({ view, now, spots, spot, title, weather, hidden
           <div className="body" key={tab}>
             {tab === 'light' && <LightTab {...{ day, place, tz, at, sun, moon, forecast, status }} onJump={jump} />}
             {tab === 'night' && <NightTab night={night} tz={tz} forecast={forecast} onJump={(t) => { jump(t); setOpen(false) }} />}
-            {tab === 'photos' && <AreaPhotos place={place} placeName={title} spots={spots} onAdd={onAdd} />}
+            {/* Unmounted while hidden, so an open photo can't block the page in front. */}
+            {tab === 'photos' && !hidden && <AreaPhotos place={place} placeName={title} spots={spots} onAdd={onAdd} />}
             <p className="hint foot">
               {status === 'unavailable' ? 'Times use this device’s time zone.' : tz === deviceTz ? '' : `Times are local to this place (${tz.replaceAll('_', ' ')}). `}
               Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, search by <a href="https://photon.komoot.io/" target="_blank" rel="noreferrer">Photon</a>.

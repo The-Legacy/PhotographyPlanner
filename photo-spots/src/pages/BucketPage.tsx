@@ -1,19 +1,22 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Check, ChevronLeft, GripVertical, Image as ImageIcon, ListPlus, RotateCcw } from 'lucide-react'
+import DeleteButton from '../components/DeleteButton'
 import SearchBar from '../components/SearchBar'
 import { beenTo, move, toGo, type Listed } from '../lib/bucket'
 import type { Hit } from '../lib/geo'
 import type { Spot } from '../lib/store'
 import type { LatLng } from '../lib/sun'
 
-type Props = { spots: Spot[]; onSave: (s: Spot) => void }
+type Props = { spots: Spot[]; onSave: (s: Spot) => void; onDelete: (s: Spot) => void }
 
-export default function BucketPage({ spots, onSave }: Props) {
+export default function BucketPage({ spots, onSave, onDelete }: Props) {
   const list = toGo(spots)
   const done = beenTo(spots)
   const box = useRef<HTMLOListElement>(null)
   const [drag, setDrag] = useState<{ from: number; to: number; y0: number; dy: number; mids: number[]; top: number; size: number } | null>(null)
   const [said, setSaid] = useState('')
+
+  const unlist = (s: Spot) => onSave({ ...s, bucket: undefined })
 
   const commit = (from: number, to: number) => {
     move(list, from, to).forEach(onSave)
@@ -73,6 +76,7 @@ export default function BucketPage({ spots, onSave }: Props) {
             {list.map((s, i) => (
               <li key={s.id} className={drag?.from === i ? 'lifted' : drag ? 'shifting' : ''} style={{ transform: shift(i) }}>
                 <a href={`#/spots/${s.id}`} draggable={false}><Cover spot={s} /><span className="rank">{place(i)}</span><b>{s.name || 'Unnamed spot'}</b></a>
+                <DeleteButton spot={s} onDelete={onDelete} onUnlist={unlist} className="card-delete" />
                 <button
                   className="grip" aria-label={`Move ${s.name}, number ${i + 1} of ${list.length}. Use the arrow keys.`}
                   onPointerDown={(e) => start(e, i)} onPointerMove={track} onKeyDown={(e) => keys(e, i)}
@@ -95,6 +99,7 @@ export default function BucketPage({ spots, onSave }: Props) {
               <li key={s.id}>
                 <a className="line" href={`#/spots/${s.id}`}><b>{s.name}</b></a>
                 <button className="icon" aria-label={`Put ${s.name} back on the list`} onClick={() => onSave({ ...s, bucket: { ...s.bucket, done: false } })}><RotateCcw size={18} /></button>
+                <DeleteButton spot={s} onDelete={onDelete} onUnlist={unlist} />
               </li>
             ))}
           </ul>

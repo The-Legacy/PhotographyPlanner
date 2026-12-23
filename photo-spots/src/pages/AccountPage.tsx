@@ -5,22 +5,22 @@ import { saveFile } from '../lib/files'
 import type { Library } from '../lib/library'
 import { parseBackup } from '../lib/store'
 
-type Props = { user: User | null; recovering: boolean; doneRecovering: () => void; library: Library }
+type Props = { user: User | null; recovering: boolean; doneRecovering: () => void; library: Library; why?: string }
 type Mode = 'in' | 'up' | 'forgot'
 
-export default function AccountPage({ user, recovering, doneRecovering, library }: Props) {
+export default function AccountPage({ user, recovering, doneRecovering, library, why }: Props) {
   return (
     <main className="page">
       {user && recovering ? <NewPassword onDone={doneRecovering} />
         : user ? <SignedIn user={user} library={library} />
-          : supabase ? <SignIn count={library.snapshot().spots.length} />
+          : supabase ? <SignIn count={library.snapshot().spots.length} why={why} />
             : (
               <>
                 <h1>Account</h1>
                 <p className="sub">Sign-in isn’t set up on this copy of the app yet. Everything else works, and your spots are saved on this device.</p>
               </>
             )}
-      <Backup library={library} />
+      {(user || !supabase || library.snapshot().spots.length > 0) && <Backup library={library} canRestore={!!user || !supabase} />}
       <h2>Where the data comes from</h2>
       <p className="sub">
         Weather by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>, search by{' '}
@@ -32,7 +32,7 @@ export default function AccountPage({ user, recovering, doneRecovering, library 
   )
 }
 
-function SignIn({ count }: { count: number }) {
+function SignIn({ count, why }: { count: number; why?: string }) {
   const [mode, setMode] = useState<Mode>('in')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -74,11 +74,12 @@ function SignIn({ count }: { count: number }) {
   }
 
   const title = { in: 'Sign in', up: 'Create account', forgot: 'Reset password' }[mode]
+  const heading = mode === 'forgot' || !why ? title : mode === 'in' ? why : why.replace('Sign in', 'Create an account')
   return (
     <>
-      <h1>{title}</h1>
+      <h1>{heading}</h1>
       <p className="sub">
-        {mode === 'forgot' ? 'Enter your email and we’ll send a link to choose a new password.' : 'Keep your spots and shoots on every device you use.'}
+        {mode === 'forgot' ? 'Enter your email and we’ll send a link to choose a new password.' : 'An account is free, and keeps your spots, shoots and bucket list on every device you use.'}
         {mode !== 'forgot' && count > 0 && ` The ${count === 1 ? 'spot' : `${count} spots`} on this device will move into the account.`}
       </p>
       <form className="form" onSubmit={submit}>
@@ -168,7 +169,7 @@ function SignedIn({ user, library }: { user: User; library: Library }) {
   )
 }
 
-function Backup({ library }: { library: Library }) {
+function Backup({ library, canRestore }: { library: Library; canRestore: boolean }) {
   const { spots, plans, full } = library.snapshot()
   const [message, setMessage] = useState('')
   const file = useRef<HTMLInputElement>(null)
@@ -184,11 +185,11 @@ function Backup({ library }: { library: Library }) {
   return (
     <>
       <h2>Backup</h2>
-      <p className="sub">Save your spots and shoots as a file, or add them back from one.</p>
+      <p className="sub">Save your spots and shoots as a file{canRestore && ', or add them back from one'}.</p>
       {full && <p className="error" role="alert">This device is out of storage, so recent changes may not be saved. Back up now.</p>}
       <div className="actions" style={{ marginTop: 12 }}>
         <button disabled={!spots.length && !plans.length} onClick={() => saveFile('photo-spots-backup.json', 'application/json', JSON.stringify({ spots, plans }, null, 2))}><Download size={16} /> Back up</button>
-        <button onClick={() => file.current?.click()}><Upload size={16} /> Restore</button>
+        {canRestore && <button onClick={() => file.current?.click()}><Upload size={16} /> Restore</button>}
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => {
           const f = e.target.files?.[0]
           if (f) void restore(f)
