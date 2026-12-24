@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Map as MapIcon } from 'lucide-react'
+import { Aperture, ChevronRight, CircleUser, Map as MapIcon } from 'lucide-react'
 import { Daily, Hourly } from '../components/Forecast'
 import Verdict from '../components/Verdict'
 import { getDay, middle, getNight, lightOn, phaseAt, skyColor, sunAt, type LatLng, type LightWindow } from '../lib/sun'
@@ -14,12 +14,13 @@ type Props = {
   weather: ReturnType<typeof useWeather>
   spots: Spot[]
   plans: Plan[]
+  daily: { focal: number; minutes: number; done: boolean } | null
   onShow: (p: LatLng, at: Date | null, tz: string, spotId?: string) => void
 }
 
 const MAX_SPOTS = 12
 
-export default function TodayPage({ now, place, title, weather, spots, plans, onShow }: Props) {
+export default function TodayPage({ now, place, title, weather, spots, plans, daily, onShow }: Props) {
   const { tz, forecast, status } = weather
   const iso = isoIn(now, tz)
   const { windows, night, strip } = useMemo(() => ({
@@ -51,8 +52,20 @@ export default function TodayPage({ now, place, title, weather, spots, plans, on
 
   return (
     <main className="page">
-      <h1>{headline}</h1>
+      <div className="title-row">
+        <h1>{headline}</h1>
+        {/* Phones have no room for Account in the bar at the bottom. */}
+        <a className="icon phone-only" href="#/account" aria-label="Account"><CircleUser size={26} /></a>
+      </div>
       <p className="sub">{title}, {fmtDay(now, tz)}</p>
+
+      {daily && (
+        <a className="daily-card" href="#/daily">
+          <Aperture size={24} aria-hidden="true" />
+          <span><b>{daily.done ? 'Today’s photo is done' : `${daily.focal}mm at ${fmtTime(zoned(isoIn(now, deviceTz), daily.minutes, deviceTz), deviceTz)}`}</b><small>Photo of the day</small></span>
+          <ChevronRight size={20} aria-hidden="true" />
+        </a>
+      )}
 
       <div className="now-card">
         <div className="sky-strip" style={{ background: strip }} aria-hidden="true" />

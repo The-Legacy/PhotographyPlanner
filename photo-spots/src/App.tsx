@@ -3,19 +3,21 @@ import Nav from './components/Nav'
 import MapPage, { type View } from './pages/MapPage'
 import TodayPage from './pages/TodayPage'
 import BucketPage, { FindPage } from './pages/BucketPage'
+import DailyPage from './pages/DailyPage'
 import SpotsPage from './pages/SpotsPage'
 import SpotPage from './pages/SpotPage'
 import ShootsPage from './pages/ShootsPage'
 import AccountPage from './pages/AccountPage'
 import { remoteFor, supabase, useUser } from './lib/auth'
 import { lastRank } from './lib/bucket'
+import { promptFor } from './lib/challenge'
 import { usePlaceName } from './lib/geo'
 import { GUEST, Library } from './lib/library'
 import type { Photo } from './lib/photos'
 import { go, useRoute } from './lib/router'
 import { newId, useStored, type Spot } from './lib/store'
 import { phaseAt, type LatLng, type Phase } from './lib/sun'
-import { fmtDay, fmtTime, isoIn, minutesIn } from './lib/time'
+import { deviceTz, fmtDay, fmtTime, isoIn, minutesIn } from './lib/time'
 import { useWeather } from './lib/weather'
 import './App.css'
 
@@ -46,7 +48,7 @@ function useLibrary(userId: string | null) {
 export default function App() {
   const { page, id } = useRoute()
   const { user, recovering, doneRecovering } = useUser()
-  const [library, { spots, plans }] = useLibrary(user?.id ?? null)
+  const [library, { spots, plans, challenge, days }] = useLibrary(user?.id ?? null)
   const [now, setNow] = useState(() => new Date())
   const [last, setLast] = useStored<LatLng>('photo-spots:last:v1', START)
   const [rest, setRest] = useState<Omit<View, 'place'>>({ spotId: null, when: null, flyTo: null })
@@ -154,6 +156,10 @@ export default function App() {
     })
   }
 
+  const todayIso = isoIn(now, deviceTz)
+  const todayDone = days.get(todayIso)
+  const daily = challenge && todayIso >= challenge.start ? { done: false, ...(todayDone ?? promptFor(challenge, todayIso)) } : null
+
   return (
     <div className="app">
       {mapUsed && (
@@ -164,7 +170,16 @@ export default function App() {
           onPlan={(at, tz) => plan({ ...last, name: title }, at, tz, spot?.id)}
         />
       )}
-      {page === 'today' && <TodayPage {...{ now, title, weather, spots, plans }} place={last} onShow={show} />}
+      {page === 'today' && <TodayPage {...{ now, title, weather, spots, plans, daily }} place={last} onShow={show} />}
+      {page === 'daily' && (
+        <DailyPage
+          settings={challenge} days={days} now={now} onSave={library.putChallenge}
+          onStart={(c) => whenSignedIn('Sign in to start your challenge', (l) => {
+            // An existing account may already have one running on another device.
+            if (!l.snapshot().challenge) l.putChallenge(c)
+          })}
+        />
+      )}
       {page === 'bucket' && (id === 'find'
         ? <FindPage near={last} nearName={title} onAdd={addPlace} />
         : <BucketPage spots={spots} onSave={library.putSpot} onDelete={library.removeSpot} />)}

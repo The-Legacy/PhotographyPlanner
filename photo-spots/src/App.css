@@ -248,6 +248,50 @@ h1 { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsi
 .ask button { min-height: 48px; padding: 0 16px; border: 1px solid var(--line); border-radius: 12px; font-weight: 600; }
 .ask .danger-fill { background: #c4291f; border-color: #c4291f; color: #fff; }
 
+/* ---------- photo a day ---------- */
+.title-row { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.title-row .icon { margin: -6px -8px 0 0; color: var(--ink); }
+.daily-card { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 13px 16px; border-radius: 18px; background: var(--accent); color: var(--on-accent); text-decoration: none; }
+.daily-card span { flex: 1; display: grid; }
+.daily-card b { font-size: 18px; line-height: 1.25; }
+.setup { display: grid; gap: 20px; max-width: 560px; margin-top: 22px; }
+.setup fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.setup legend { margin-bottom: 10px; padding: 0; font-weight: 650; }
+.setup .chips button { min-width: 52px; min-height: 42px; }
+.setup .drive-form { max-width: 280px; }
+.setup .drive-form button, .page .drive-form > button { min-height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 12px; font-weight: 600; }
+.setup-row { grid-template-columns: 1fr 1fr; margin: 0; }
+.setup-row .wide { grid-column: 1 / -1; }
+.setup-row label { min-width: 0; }
+.setup-row input { width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; }
+.day-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0 14px; min-height: 40px; color: var(--mute); }
+.page h1.focal { font-size: clamp(110px, 36vw, 190px); line-height: 0.86; letter-spacing: -0.03em; font-weight: 780; font-stretch: 72%; font-variant-numeric: tabular-nums; }
+.focal small { margin-left: 0.06em; font-size: 0.32em; letter-spacing: 0; font-weight: 600; }
+.focal-time { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 14px; font-size: 28px; font-weight: 680; font-stretch: 82%; }
+.focal-time span { font-size: 16px; font-weight: 400; font-stretch: 100%; color: var(--mute); }
+.day-photo { display: block; margin-top: 18px; }
+.day-photo img { display: block; width: 100%; max-height: 420px; object-fit: cover; border-radius: 16px; }
+.day-photo span, .day-link a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.day-link { margin-top: 10px; }
+.tally { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 26px; }
+.tally dt { font-size: 14px; color: var(--mute); }
+.tally dd { font-size: 22px; font-weight: 680; font-stretch: 85%; }
+.month-head { display: flex; align-items: center; margin-top: 26px; }
+.page .month-head h2 { flex: 1; margin: 0; }
+.month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 480px; margin-top: 4px; }
+.weekday { text-align: center; font-size: 13px; color: var(--mute); }
+.month button { position: relative; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; border-radius: 10px; overflow: hidden; line-height: 1.15; }
+.month button:disabled { opacity: 0.45; }
+.month b { font-weight: 500; font-size: 15px; }
+.month small { font-size: 11px; }
+.month .missed { background: var(--raise); }
+.month .done { background: var(--accent); color: var(--on-accent); }
+.month .done b { font-weight: 700; }
+.month .today { box-shadow: inset 0 0 0 2px var(--ink); }
+.month .picked { outline: 3px solid var(--ink); outline-offset: 1px; }
+.month img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.72); }
+.month img ~ * { position: relative; color: #fff; }
+
 /* ---------- lists ---------- */
 .list { display: grid; }
 .list li { border-bottom: 1px solid var(--line); }
@@ -321,7 +365,11 @@ h1 { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsi
 }
 
 /* ---------- desktop ---------- */
+@media (max-width: 859px) {
+  .nav .wide-only { display: none; }
+}
 @media (min-width: 860px) {
+  .page .phone-only { display: none; }
   .notice, .notice.on-map { bottom: 24px; }
   .app { --nav: 0px; --rail: 88px; }
   .nav { inset: 0 auto 0 0; width: var(--rail); height: auto; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 20px 8px; border-top: 0; border-right: 1px solid var(--line); }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { challengeItem, type ChallengeDay, type ChallengeSettings } from './challenge.ts'
 import { driveItem, type DriveItem } from './drive.ts'
 import type { Photo } from './photos.ts'
 
@@ -38,7 +39,7 @@ const located = (o: Record<string, unknown>) =>
   typeof o.lat === 'number' && Math.abs(o.lat) <= 90 && typeof o.lng === 'number' && Math.abs(o.lng) <= 180
 
 /** Reads a backup file, dropping anything that isn't a usable spot or plan. */
-export function parseBackup(text: string): { spots: Spot[]; plans: Plan[] } {
+export function parseBackup(text: string): { spots: Spot[]; plans: Plan[]; challenge: (ChallengeSettings | ChallengeDay)[] } {
   const o = record(JSON.parse(text))
   if (!o || !Array.isArray(o.spots)) throw new Error('Not a Photo Spots backup')
   const spots = o.spots.map(record).filter((s) => s !== null).filter(located).map((s) => ({
@@ -52,7 +53,8 @@ export function parseBackup(text: string): { spots: Spot[]; plans: Plan[] } {
   const plans = (Array.isArray(o.plans) ? o.plans : []).map(record).filter((p) => p !== null)
     .filter((p) => located(p) && typeof p.at === 'number' && validTz(p.tz))
     .map((p) => p as unknown as Plan)
-  return { spots, plans }
+  const challenge = (Array.isArray(o.challenge) ? o.challenge : []).flatMap((c) => challengeItem(record(c) ?? {}) ?? [])
+  return { spots, plans, challenge }
 }
 
 function bucketFrom(x: unknown): Bucket | undefined {

@@ -1,14 +1,16 @@
+import type { ChallengeDay, ChallengeSettings } from './challenge.ts'
 import type { Plan, Spot } from './store.ts'
 
 // Spots and shoots live on the device first and sync when they can. Each change
 // is stamped, the newest stamp wins, and deletions are kept as markers so another
 // device doesn't bring the item back.
 
-export type Row = { kind: 'spot' | 'plan'; id: string; data: Spot | Plan; updatedAt: number; deleted: boolean; dirty: boolean }
+export type Item = Spot | Plan | ChallengeSettings | ChallengeDay
+export type Row = { kind: 'spot' | 'plan' | 'challenge'; id: string; data: Item; updatedAt: number; deleted: boolean; dirty: boolean }
 export type Remote = { pull: () => Promise<Omit<Row, 'dirty'>[]>; push: (rows: Row[]) => Promise<void> }
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'failed'
 type Rows = Record<string, Row>
-type Snapshot = { spots: Spot[]; plans: Plan[]; status: SyncStatus; unsynced: number; full: boolean }
+type Snapshot = { spots: Spot[]; plans: Plan[]; challenge: ChallengeSettings | null; days: Map<string, ChallengeDay>; status: SyncStatus; unsynced: number; full: boolean }
 
 const PREFIX = 'photo-spots:items:v2:'
 export const GUEST = 'guest'
@@ -68,6 +70,8 @@ export class Library {
       this.snap = {
         spots: live.filter((r) => r.kind === 'spot').map((r) => r.data as Spot).sort((a, b) => b.createdAt - a.createdAt),
         plans: live.filter((r) => r.kind === 'plan').map((r) => r.data as Plan),
+        challenge: (live.find((r) => r.kind === 'challenge' && r.id === 'settings')?.data as ChallengeSettings | undefined) ?? null,
+        days: new Map(live.filter((r) => r.kind === 'challenge' && r.id !== 'settings').map((r) => [r.id, r.data as ChallengeDay])),
         status: this.status,
         unsynced: Object.values(this.rows).filter((r) => r.dirty).length,
         full: this.full,
@@ -91,7 +95,7 @@ export class Library {
     }
   }
 
-  private write(kind: Row['kind'], data: Spot | Plan, deleted: boolean) {
+  private write(kind: Row['kind'], data: Item, deleted: boolean) {
     const key = keyOf({ kind, id: data.id })
     const updatedAt = Math.max(Date.now(), (this.rows[key]?.updatedAt ?? 0) + 1)
     this.rows = { ...this.rows, [key]: { kind, id: data.id, data, updatedAt, deleted, dirty: true } }
@@ -105,16 +109,19 @@ export class Library {
 
   putSpot = (s: Spot) => this.write('spot', s, false)
   putPlan = (p: Plan) => this.write('plan', p, false)
+  putChallenge = (c: ChallengeSettings | ChallengeDay) => this.write('challenge', c, false)
   removeSpot = (s: Spot) => this.write('spot', s, true)
   removePlan = (p: Plan) => this.write('plan', p, true)
 
   /** Adds restored items, leaving anything already here untouched. */
-  add(spots: Spot[], plans: Plan[]) {
-    const before = this.snapshot().spots.length + this.snapshot().plans.length
+  add(spots: Spot[], plans: Plan[], challenge: (ChallengeSettings | ChallengeDay)[] = []) {
+    const count = () => Object.values(this.rows).filter((r) => !r.deleted).length
+    const before = count()
     const has = (kind: string, id: string) => this.rows[`${kind}:${id}`]?.deleted === false
     spots.filter((s) => !has('spot', s.id)).forEach(this.putSpot)
     plans.filter((p) => !has('plan', p.id)).forEach(this.putPlan)
-    return this.snapshot().spots.length + this.snapshot().plans.length - before
+    challenge.filter((c) => !has('challenge', c.id)).forEach(this.putChallenge)
+    return count() - before
   }
 
   /** Newest stamp wins; ties keep the local copy. */
@@ -151,7 +158,14 @@ export class Library {
       if (this.closed) return false
       this.merge(pulled.map((r) => ({ ...r, dirty: false })))
       this.changed()
-      let dirty = Object.values(this.rows).filter((r) => r.dirty)
+      // Challenge items go last and separately: if the database hasn't been updated
+      // to accept them yet, spots and shoots still sync.
+      const waiting = () => {
+        const all = Object.values(this.rows).filter((r) => r.dirty)
+        const main = all.filter((r) => r.kind !== 'challenge')
+        return main.length ? main : all
+      }
+      let dirty = waiting()
       while (dirty.length) {
         await remote.push(dirty)
         if (this.closed) return false
@@ -160,7 +174,7 @@ export class Library {
         for (const r of dirty) if (next[keyOf(r)].updatedAt === r.updatedAt) next[keyOf(r)] = { ...r, dirty: false }
         this.rows = next
         this.save()
-        dirty = Object.values(this.rows).filter((r) => r.dirty)
+        dirty = waiting()
       }
       this.status = 'synced'
       this.changed()

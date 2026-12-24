@@ -170,13 +170,13 @@ function SignedIn({ user, library }: { user: User; library: Library }) {
 }
 
 function Backup({ library, canRestore }: { library: Library; canRestore: boolean }) {
-  const { spots, plans, full } = library.snapshot()
+  const { spots, plans, challenge, days, full } = library.snapshot()
   const [message, setMessage] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const restore = async (f: File) => {
     try {
       const b = parseBackup(await f.text())
-      const added = library.add(b.spots, b.plans)
+      const added = library.add(b.spots, b.plans, b.challenge)
       setMessage(added ? `Added ${added} ${added === 1 ? 'item' : 'items'} from the backup.` : 'Everything in that backup is already here.')
     } catch {
       setMessage('That file isn’t a Photo Spots backup.')
@@ -188,7 +188,7 @@ function Backup({ library, canRestore }: { library: Library; canRestore: boolean
       <p className="sub">Save your spots and shoots as a file{canRestore && ', or add them back from one'}.</p>
       {full && <p className="error" role="alert">This device is out of storage, so recent changes may not be saved. Back up now.</p>}
       <div className="actions" style={{ marginTop: 12 }}>
-        <button disabled={!spots.length && !plans.length} onClick={() => saveFile('photo-spots-backup.json', 'application/json', JSON.stringify({ spots, plans }, null, 2))}><Download size={16} /> Back up</button>
+        <button disabled={!spots.length && !plans.length && !challenge} onClick={() => saveFile('photo-spots-backup.json', 'application/json', JSON.stringify({ spots, plans, challenge: [...(challenge ? [challenge] : []), ...days.values()] }, null, 2))}><Download size={16} /> Back up</button>
         {canRestore && <button onClick={() => file.current?.click()}><Upload size={16} /> Restore</button>}
         <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => {
           const f = e.target.files?.[0]

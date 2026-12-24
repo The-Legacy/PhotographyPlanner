@@ -6,6 +6,7 @@ A photography planner that runs in the browser and installs as an app on your ph
 
 - **Today**: the next golden or blue hour, hourly weather and a 10-day forecast, which of your spots has the best sky for it, and upcoming shoots.
 - **Map**: streets, satellite or dark, with optional 3D terrain and search. The ring around the pin is the sky seen from above: the rim is the horizon and the center is straight up. Drag the timeline to move the sun. The Night tab covers darkness and the Milky Way.
+- **Daily**: a photo a day. Each day has a random focal length from your lenses and a random time, with streaks, a calendar and reminders.
 - **Bucket**: places you want to shoot, ranked by dragging. **Find places** and the map's Photos tab show photos taken nearby.
 - **Spots**: saved places. Each has its own page with notes, a week of golden hours, and your own photos linked from Google Drive.
 - **Shoots**: a place and a moment, which you can add to your calendar.
@@ -45,7 +46,7 @@ npm run dev
 Until these steps are done the app runs without accounts and saves everything on the device. Afterwards anyone can look around, but saving spots, shoots or bucket list places needs an account.
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, paste all of `supabase/schema.sql` and run it. This creates the table and the rules that keep each person's data private.
+2. In **SQL Editor**, paste all of `supabase/schema.sql` and run it. Run it again whenever that file changes; it keeps existing data. This creates the table and the rules that keep each person's data private.
 3. In **Authentication → URL Configuration**, set **Site URL** to the address of the deployed app and add `http://localhost:5173` under **Redirect URLs**.
 4. Copy `.env.example` to `.env.local` and fill in the project URL and **publishable** key. Never use the secret key here.
 5. Add the same two variables to the hosting project (on Vercel: **Settings → Environment Variables**) and redeploy.
@@ -68,6 +69,7 @@ Installing as an app and offline support need **HTTPS**. Deploy the production b
 - `src/lib/auth.ts`: Supabase sign-in and storage
 - `src/lib/store.ts`, `src/lib/files.ts`: data types, backups, calendar files
 - `src/lib/photos.ts`, `src/lib/bucket.ts`: area photos, bucket list ranking
+- `src/lib/challenge.ts`: daily prompts and streaks
 - `src/pages/`: one file per page
 - `src/components/`: map, sun dial, timeline, search and shared pieces
 - `supabase/schema.sql`: database table and privacy rules
